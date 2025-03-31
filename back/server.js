@@ -5,10 +5,18 @@ const ffmpeg = require("fluent-ffmpeg");
 const multer = require("multer");
 
 const app = express();
+const cors = require('cors');
 const uploadDir = path.join(__dirname, "uploads");
 
-// Configuração do multer para armazenar os arquivos na pasta 'uploads'
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
+
+app.use(cors());
+app.use(cors({
+    origin: '*', // Permite todas as origens (apenas para desenvolvimento)
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -22,7 +30,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
-// Rota para upload de arquivos
+
 app.post("/upload", upload.single("audio"), (req, res) => {
     console.log("Upload de audio feito com sucesso...");
 
@@ -109,7 +117,7 @@ app.post("/merge", async (req, res) => {
         .run();
 });
 
-// Iniciar o servidor
+
 app.listen(3000, () => {
     console.log("Servidor rodando na porta 3000");
 });
