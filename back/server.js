@@ -69,15 +69,16 @@ app.post("/merge", async (req, res) => {
         .map(file => ({
             name: file,
             path: path.join(uploadDir, file),
-            createdAt: fs.statSync(path.join(uploadDir, file)).birthtime || fs.statSync(path.join(uploadDir, file)).ctime
+            // Extrair o número do nome do arquivo (removendo a extensão .webm)
+            number: parseInt(file.replace('.webm', ''))
         }));
 
     if (files.length === 0) {
         return res.status(400).json({ error: "Nenhum arquivo para mesclar!" });
     }
 
-    // Alteração aqui: Ordenar do mais antigo para o mais novo (crescente)
-    files.sort((a, b) => a.createdAt - b.createdAt); // ← Invertida a ordem
+    // Ordenar pelo número do arquivo (do menor para o maior)
+    files.sort((a, b) => a.number - b.number);
 
     // Restante do código permanece igual...
     const convertedFiles = [];
@@ -124,7 +125,6 @@ app.post("/merge", async (req, res) => {
         })
         .run();
 });
-
 
 app.listen(3000, () => {
     console.log("Servidor rodando na porta 3000");
