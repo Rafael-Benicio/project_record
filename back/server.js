@@ -28,8 +28,13 @@ const storage = multer.diskStorage({
 });
 
 
-const upload = multer({ storage });
-
+const upload = multer({ 
+    storage: storage,
+    // Permitir campos não-arquivo no FormData
+    limits: {
+        fieldSize: 25 * 1024 * 1024, // 25MB (ajuste conforme necessário)
+    }
+});
 
 app.post("/upload", upload.single("audio"), (req, res) => {
     console.log("Upload de audio feito com sucesso...");
@@ -38,13 +43,22 @@ app.post("/upload", upload.single("audio"), (req, res) => {
         return res.status(400).json({ error: "Nenhum arquivo enviado!" });
     }
 
-    console.log(`Arquivo recebido: ${req.file.filename}`);
+    // Obter o índice do corpo da requisição
+    const index = req.body.index;
+    
+    // Criar novo nome de arquivo baseado no índice
+    const newFilename = `audio-${index}.webm`;
+    const newPath = path.join(uploadDir, newFilename);
+    
+    // Renomear o arquivo
+    fs.renameSync(req.file.path, newPath);
+
+    console.log(`Arquivo recebido e renomeado para: ${newFilename}`);
     res.status(200).json({ 
         message: "Upload bem-sucedido!", 
-        filename: req.file.filename 
+        filename: newFilename 
     });
 });
-
 
 app.post("/merge", async (req, res) => {
     console.log("Iniciando a mesclagem dos áudios...");

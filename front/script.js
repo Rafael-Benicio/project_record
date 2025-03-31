@@ -86,19 +86,19 @@ function toggleButtons(index, recording) {
 
 async function sendAudioToServer(audioBlob, index) {
     const formData = new FormData();
-    formData.append("audio", audioBlob, `audio-${index}.webm`);  // Agora audioBlob é um Blob válido
+    formData.append("audio", audioBlob, `audio-${index}.webm`);
+    formData.append("index", index);  // Adicionando o índice ao FormData
 
     const response = await fetch("http://localhost:3000/upload", {
         method: "POST",
         body: formData,
-    })
+    });
 
-    if(response.status ==200){
-        console.log("Salve com sucesso")
-    }else{
-        alert("Ouve algum erro")
+    if(response.status == 200) {
+        console.log("Salvo com sucesso");
+    } else {
+        alert("Houve algum erro");
     }
-
 }
 
 
