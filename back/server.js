@@ -55,7 +55,6 @@ app.post("/merge", async (req, res) => {
         .map(file => ({
             name: file,
             path: path.join(uploadDir, file),
-            // Pegar a data de criação do arquivo (usando birthtime ou ctime)
             createdAt: fs.statSync(path.join(uploadDir, file)).birthtime || fs.statSync(path.join(uploadDir, file)).ctime
         }));
 
@@ -63,12 +62,12 @@ app.post("/merge", async (req, res) => {
         return res.status(400).json({ error: "Nenhum arquivo para mesclar!" });
     }
 
-    // Ordenar do mais novo para o mais velho (decrescente)
-    files.sort((a, b) => b.createdAt - a.createdAt);
+    // Alteração aqui: Ordenar do mais antigo para o mais novo (crescente)
+    files.sort((a, b) => a.createdAt - b.createdAt); // ← Invertida a ordem
 
+    // Restante do código permanece igual...
     const convertedFiles = [];
 
-    // Converter cada arquivo WebM para MP3 (opcional, se necessário)
     for (const file of files) {
         const mp3File = file.path.replace(".webm", ".mp3");
         await new Promise((resolve, reject) => {
@@ -84,20 +83,16 @@ app.post("/merge", async (req, res) => {
     }
 
     const outputFile = path.join(uploadDir, "final_output.mp3");
-
-    // Criar um arquivo de lista para o FFmpeg (na ordem correta)
     const listFilePath = path.join(uploadDir, "file-list.txt");
     const listContent = convertedFiles.map(file => `file '${file}'`).join("\n");
     fs.writeFileSync(listFilePath, listContent);
 
-    // Mesclar os arquivos MP3
     ffmpeg()
         .input(listFilePath)
         .inputOptions(["-f concat", "-safe 0"])
         .output(outputFile)
         .on("end", () => {
             console.log("Áudio final criado com sucesso!");
-            // Limpar arquivos temporários (arquivos originais, convertidos e lista)
             [...files.map(f => f.path), ...convertedFiles, listFilePath].forEach(file => {
                 try {
                     fs.unlinkSync(file);
@@ -105,7 +100,6 @@ app.post("/merge", async (req, res) => {
                     console.error(`Erro ao deletar ${file}:`, err.message);
                 }
             });
-            // Enviar o arquivo final para download e depois deletá-lo
             res.download(outputFile, "final_audio.mp3", () => {
                 fs.unlinkSync(outputFile);
             });
