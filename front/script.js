@@ -104,21 +104,35 @@ async function sendAudioToServer(audioBlob, index) {
 
 async function mergeAudios() {
     try {
-        const response = await fetch("http://localhost:3000/merge", { method: "POST" });
-        if (!response.ok) throw new Error("Erro ao mesclar áudios");
-        
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
+        const response = await fetch('http://localhost:3000/merge', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
 
-        // Criar um elemento para baixar o áudio final
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "final_audio.mp3";
-        link.click();
+        if (!response.ok) {
+            throw new Error(`Erro: ${response.status}`);
+        }
+
+        // Criar um blob a partir da resposta
+        const blob = await response.blob();
         
-        alert("Áudio final pronto para download!");
+        // Criar um link para download
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'final_audio.mp3';
+        document.body.appendChild(a);
+        a.click();
+        
+        // Limpar
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
     } catch (error) {
-        console.error("Erro ao mesclar áudios:", error);
+        console.error('Erro ao mesclar áudios:', error);
+        alert('Erro ao mesclar áudios. Verifique o console para mais detalhes.');
     }
 }
 
