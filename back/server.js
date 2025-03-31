@@ -47,7 +47,7 @@ app.post("/upload", upload.single("audio"), (req, res) => {
     const index = req.body.index;
     
     // Criar novo nome de arquivo baseado no índice
-    const newFilename = `audio-${index}.webm`;
+    const newFilename = `${index}.webm`;
     const newPath = path.join(uploadDir, newFilename);
     
     // Renomear o arquivo
