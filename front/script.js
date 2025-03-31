@@ -1,0 +1,140 @@
+let paragraphs = [];
+let recordings = {};
+let mediaRecorders = [];
+let audioChunks = [];
+let isRecording = false;
+let audioStream;  // Variável para armazenar o stream do microfone
+let my_val = null
+
+
+// Função para obter o stream do microfone
+function getAudioStream() {
+    if (audioStream) {
+        return Promise.resolve(audioStream);  // Retorna o stream já existente
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        audioStream = stream;  // Armazena o stream
+        return audioStream;
+    });
+}
+
+function renderParagraphs() {
+    const contentDiv = document.getElementById('content');
+    contentDiv.innerHTML = '';
+    paragraphs.forEach((para, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.id = `card-${index}`;  // Adicionando um ID único para cada parágrafo
+        card.innerHTML = `
+            <p>${para}</p>
+            <button class="record-button" onclick="startRecording(${index})">Gravar</button>
+            <button class="record-button recording hidden" onclick="stopRecording(${index})">Parar</button>
+            <audio controls class="hidden" id="audio-${index}"></audio>
+        `;
+        contentDiv.appendChild(card);
+    });
+}
+
+function startRecording(index) {
+    getAudioStream().then(stream => {
+        let mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        isRecording = true;
+        mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+        mediaRecorder.onstop = () => {
+            const audioBlob = new Blob(audioChunks, { type: "audio/wav" });
+            const audioUrl = URL.createObjectURL(audioBlob);
+            recordings[index] = audioUrl;
+            
+            document.getElementById(`audio-${index}`).src = audioUrl;
+            document.getElementById(`audio-${index}`).classList.remove('hidden');
+        };
+        
+        mediaRecorder.start();
+        mediaRecorders[index] = mediaRecorder;
+        toggleButtons(index, true);
+    });
+}
+
+async function stopRecording(index) {
+    if (mediaRecorders[index] && isRecording) {
+        // Criar uma Promise para aguardar o evento 'onstop'
+        const audioBlob = await new Promise(resolve => {
+            mediaRecorders[index].onstop = () => {
+                const blob = new Blob(audioChunks, { type: "audio/wav" });
+                resolve(blob);
+            };
+            mediaRecorders[index].stop();
+        });
+
+        isRecording = false;
+        toggleButtons(index, false);
+
+        // Agora envie o Blob para o servidor
+        await sendAudioToServer(audioBlob, index);
+    }
+}
+
+function toggleButtons(index, recording) {
+    const card = document.getElementById(`card-${index}`);
+    const recordButton = card.querySelector('.record-button');
+    const stopButton = card.querySelector('.recording');
+
+    recordButton.classList.toggle('hidden', recording);
+    stopButton.classList.toggle('hidden', !recording);
+}
+
+async function sendAudioToServer(audioBlob, index) {
+    const formData = new FormData();
+    formData.append("audio", audioBlob, `audio-${index}.webm`);  // Agora audioBlob é um Blob válido
+
+    const response = await fetch("http://localhost:3000/upload", {
+        method: "POST",
+        body: formData,
+    })
+
+    if(response.status ==200){
+        console.log("Salve com sucesso")
+    }else{
+        alert("Ouve algum erro")
+    }
+
+}
+
+
+async function mergeAudios() {
+    try {
+        const response = await fetch("http://localhost:3000/merge", { method: "POST" });
+        if (!response.ok) throw new Error("Erro ao mesclar áudios");
+        
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+
+        // Criar um elemento para baixar o áudio final
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "final_audio.mp3";
+        link.click();
+        
+        alert("Áudio final pronto para download!");
+    } catch (error) {
+        console.error("Erro ao mesclar áudios:", error);
+    }
+}
+
+
+document.getElementById('mergeButton').addEventListener('click', mergeAudios);
+
+
+document.getElementById('fileInput').addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const content = e.target.result;
+        paragraphs = content.split("\n").filter(p => p.trim() !== "");
+        renderParagraphs();
+    };
+    reader.readAsText(file)
+});
+
+
