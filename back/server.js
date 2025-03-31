@@ -41,21 +41,30 @@ app.post("/upload", upload.single("audio"), (req, res) => {
 app.post("/merge", async (req, res) => {
     console.log("Iniciando a mesclagem dos áudios...");
 
+    // Obter todos os arquivos .webm na pasta uploads
     const files = fs.readdirSync(uploadDir)
         .filter(file => file.endsWith(".webm"))
-        .map(file => path.join(uploadDir, file));
+        .map(file => ({
+            name: file,
+            path: path.join(uploadDir, file),
+            // Pegar a data de criação do arquivo (usando birthtime ou ctime)
+            createdAt: fs.statSync(path.join(uploadDir, file)).birthtime || fs.statSync(path.join(uploadDir, file)).ctime
+        }));
 
     if (files.length === 0) {
         return res.status(400).json({ error: "Nenhum arquivo para mesclar!" });
     }
 
+    // Ordenar do mais novo para o mais velho (decrescente)
+    files.sort((a, b) => b.createdAt - a.createdAt);
+
     const convertedFiles = [];
 
-    // Converter cada arquivo WebM para MP3
+    // Converter cada arquivo WebM para MP3 (opcional, se necessário)
     for (const file of files) {
-        const mp3File = file.replace(".webm", ".mp3");
+        const mp3File = file.path.replace(".webm", ".mp3");
         await new Promise((resolve, reject) => {
-            ffmpeg(file)
+            ffmpeg(file.path)
                 .output(mp3File)
                 .on("end", () => {
                     convertedFiles.push(mp3File);
@@ -68,7 +77,7 @@ app.post("/merge", async (req, res) => {
 
     const outputFile = path.join(uploadDir, "final_output.mp3");
 
-    // Criar um arquivo de lista para FFmpeg mesclar os áudios
+    // Criar um arquivo de lista para o FFmpeg (na ordem correta)
     const listFilePath = path.join(uploadDir, "file-list.txt");
     const listContent = convertedFiles.map(file => `file '${file}'`).join("\n");
     fs.writeFileSync(listFilePath, listContent);
@@ -80,11 +89,23 @@ app.post("/merge", async (req, res) => {
         .output(outputFile)
         .on("end", () => {
             console.log("Áudio final criado com sucesso!");
-            // Apagar os arquivos temporários
-            [...files, ...convertedFiles, listFilePath].forEach(file => fs.unlinkSync(file));
-            res.download(outputFile, "final_audio.mp3", () => fs.unlinkSync(outputFile));
+            // Limpar arquivos temporários (arquivos originais, convertidos e lista)
+            [...files.map(f => f.path), ...convertedFiles, listFilePath].forEach(file => {
+                try {
+                    fs.unlinkSync(file);
+                } catch (err) {
+                    console.error(`Erro ao deletar ${file}:`, err.message);
+                }
+            });
+            // Enviar o arquivo final para download e depois deletá-lo
+            res.download(outputFile, "final_audio.mp3", () => {
+                fs.unlinkSync(outputFile);
+            });
         })
-        .on("error", (err) => res.status(500).json({ error: err.message }))
+        .on("error", (err) => {
+            console.error("Erro ao mesclar áudios:", err);
+            res.status(500).json({ error: "Falha ao mesclar áudios" });
+        })
         .run();
 });
 
