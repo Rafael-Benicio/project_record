@@ -17,6 +17,21 @@ function getAudioStream() {
     });
 }
 
+// Adicione esta nova função para atualizar o áudio de um card específico
+async function updateAudioElement(index) {
+    const audioExists = await checkAudioExists(index);
+    const audioElement = document.getElementById(`audio-${index}`);
+    
+    if (audioExists) {
+        // Adiciona um timestamp na URL para evitar cache
+        audioElement.src = `${BACK_URL}/audio/${index}?t=${Date.now()}`;
+        audioElement.classList.remove('hidden');
+    } else {
+        audioElement.src = '';
+        audioElement.classList.add('hidden');
+    }
+}
+
 async function renderParagraphs() {
     const contentDiv = document.getElementById('content');
     contentDiv.innerHTML = '';
@@ -42,27 +57,25 @@ async function renderParagraphs() {
     cards.forEach(card => contentDiv.appendChild(card));
 }
 
+// Modifique a função crateAudioItem para usar a nova função updateAudioElement
 async function crateAudioItem(contentDiv, index){
     const card = document.createElement('div');
     card.className = 'card';
     card.id = `card-${index}`;
     
-    // Verificar se existe áudio para este índice
-    const audioExists = await checkAudioExists(index);
-    
     card.innerHTML = `
         <p>${paragraphs[index]}</p>
         <button class="record-button" onclick="startRecording(${index})">Gravar</button>
         <button class="record-button recording hidden" onclick="stopRecording(${index})">Parar</button>
-        <audio controls ${audioExists ? '' : 'class="hidden"'} id="audio-${index}"></audio>
+        <audio controls class="hidden" id="audio-${index}"></audio>
     `;
     
     contentDiv.appendChild(card);
     
-    // Se o áudio existir, carregá-lo
-    if (audioExists) {
-        document.getElementById(`audio-${index}`).src = `${BACK_URL}/audio/${index}`;
-    }
+    // Verificar e carregar o áudio inicial
+    await updateAudioElement(index);
+    
+    return card;
 }
 
 function startRecording(index) {
@@ -86,6 +99,7 @@ function startRecording(index) {
     });
 }
 
+// Modifique a função stopRecording para chamar a atualização após o upload
 async function stopRecording(index) {
     if (mediaRecorders[index] && isRecording) {
         // Criar uma Promise para aguardar o evento 'onstop'
@@ -100,10 +114,14 @@ async function stopRecording(index) {
         isRecording = false;
         toggleButtons(index, false);
 
-        // Agora envie o Blob para o servidor
+        // Enviar o Blob para o servidor
         await sendAudioToServer(audioBlob, index);
+        
+        // Atualizar o elemento de áudio com a versão do servidor
+        await updateAudioElement(index);
     }
 }
+
 
 function toggleButtons(index, recording) {
     const card = document.getElementById(`card-${index}`);

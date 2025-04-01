@@ -1,17 +1,26 @@
+// Modifique a função sendAudioToServer para retornar o status
 async function sendAudioToServer(audioBlob, index) {
     const formData = new FormData();
     formData.append("audio", audioBlob, `audio-${index}.webm`);
-    formData.append("index", index);  // Adicionando o índice ao FormData
+    formData.append("index", index);
 
-    const response = await fetch(`${BACK_URL}/upload`, {
-        method: "POST",
-        body: formData,
-    });
+    try {
+        const response = await fetch(`${BACK_URL}/upload`, {
+            method: "POST",
+            body: formData,
+        });
 
-    if(response.status == 200) {
-        console.log("Salvo com sucesso");
-    } else {
-        alert("Houve algum erro");
+        if(response.status == 200) {
+            console.log("Salvo com sucesso");
+            return true;
+        } else {
+            alert("Houve algum erro");
+            return false;
+        }
+    } catch (error) {
+        console.error("Erro ao enviar áudio:", error);
+        alert("Erro ao enviar áudio");
+        return false;
     }
 }
 
