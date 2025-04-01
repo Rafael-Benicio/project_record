@@ -21,9 +21,25 @@ async function renderParagraphs() {
     const contentDiv = document.getElementById('content');
     contentDiv.innerHTML = '';
     
+    // Criar um array de promessas para criar os itens na ordem correta
+    const creationPromises = [];
     for (let index = 0; index < paragraphs.length; index++) {
-        crateAudioItem(contentDiv, index)
+        creationPromises.push(crateAudioItem(contentDiv, index));
     }
+    
+    // Esperar todas as criações serem concluídas
+    await Promise.all(creationPromises);
+    
+    // Reordenar os elementos filhos com base no índice (caso necessário)
+    const cards = Array.from(contentDiv.children);
+    cards.sort((a, b) => {
+        const aIndex = parseInt(a.id.split('-')[1]);
+        const bIndex = parseInt(b.id.split('-')[1]);
+        return aIndex - bIndex;
+    });
+    
+    // Reinserir na ordem correta
+    cards.forEach(card => contentDiv.appendChild(card));
 }
 
 async function crateAudioItem(contentDiv, index){
