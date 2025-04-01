@@ -4,8 +4,7 @@ let mediaRecorders = [];
 let audioChunks = [];
 let isRecording = false;
 let audioStream;  // Variável para armazenar o stream do microfone
-let my_val = null
-
+const BACK_URL = "http://localhost:3000"
 
 // Função para obter o stream do microfone
 function getAudioStream() {
@@ -23,33 +22,37 @@ async function renderParagraphs() {
     contentDiv.innerHTML = '';
     
     for (let index = 0; index < paragraphs.length; index++) {
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.id = `card-${index}`;
-        
-        // Verificar se existe áudio para este índice
-        const audioExists = await checkAudioExists(index);
-        
-        card.innerHTML = `
-            <p>${paragraphs[index]}</p>
-            <button class="record-button" onclick="startRecording(${index})">Gravar</button>
-            <button class="record-button recording hidden" onclick="stopRecording(${index})">Parar</button>
-            <audio controls ${audioExists ? '' : 'class="hidden"'} id="audio-${index}"></audio>
-        `;
-        
-        contentDiv.appendChild(card);
-        
-        // Se o áudio existir, carregá-lo
-        if (audioExists) {
-            document.getElementById(`audio-${index}`).src = `http://localhost:3000/audio/${index}`;
-        }
+        crateAudioItem(contentDiv, index)
+    }
+}
+
+async function crateAudioItem(contentDiv, index){
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = `card-${index}`;
+    
+    // Verificar se existe áudio para este índice
+    const audioExists = await checkAudioExists(index);
+    
+    card.innerHTML = `
+        <p>${paragraphs[index]}</p>
+        <button class="record-button" onclick="startRecording(${index})">Gravar</button>
+        <button class="record-button recording hidden" onclick="stopRecording(${index})">Parar</button>
+        <audio controls ${audioExists ? '' : 'class="hidden"'} id="audio-${index}"></audio>
+    `;
+    
+    contentDiv.appendChild(card);
+    
+    // Se o áudio existir, carregá-lo
+    if (audioExists) {
+        document.getElementById(`audio-${index}`).src = `${BACK_URL}/audio/${index}`;
     }
 }
 
 // Função para verificar se um áudio existe no servidor
 async function checkAudioExists(index) {
     try {
-        const response = await fetch(`http://localhost:3000/audio/${index}`, {
+        const response = await fetch(`${BACK_URL}/audio/${index}`, {
             method: 'HEAD' // Usamos HEAD para verificar sem baixar o arquivo
         });
         return response.ok;
@@ -112,7 +115,7 @@ async function sendAudioToServer(audioBlob, index) {
     formData.append("audio", audioBlob, `audio-${index}.webm`);
     formData.append("index", index);  // Adicionando o índice ao FormData
 
-    const response = await fetch("http://localhost:3000/upload", {
+    const response = await fetch(`${BACK_URL}/upload`, {
         method: "POST",
         body: formData,
     });
@@ -127,7 +130,7 @@ async function sendAudioToServer(audioBlob, index) {
 
 async function mergeAudios() {
     try {
-        const response = await fetch('http://localhost:3000/merge', {
+        const response = await fetch(`${BACK_URL}/merge`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
