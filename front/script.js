@@ -18,21 +18,44 @@ function getAudioStream() {
     });
 }
 
-function renderParagraphs() {
+async function renderParagraphs() {
     const contentDiv = document.getElementById('content');
     contentDiv.innerHTML = '';
-    paragraphs.forEach((para, index) => {
+    
+    for (let index = 0; index < paragraphs.length; index++) {
         const card = document.createElement('div');
         card.className = 'card';
-        card.id = `card-${index}`;  // Adicionando um ID único para cada parágrafo
+        card.id = `card-${index}`;
+        
+        // Verificar se existe áudio para este índice
+        const audioExists = await checkAudioExists(index);
+        
         card.innerHTML = `
-            <p>${para}</p>
+            <p>${paragraphs[index]}</p>
             <button class="record-button" onclick="startRecording(${index})">Gravar</button>
             <button class="record-button recording hidden" onclick="stopRecording(${index})">Parar</button>
-            <audio controls class="hidden" id="audio-${index}"></audio>
+            <audio controls ${audioExists ? '' : 'class="hidden"'} id="audio-${index}"></audio>
         `;
+        
         contentDiv.appendChild(card);
-    });
+        
+        // Se o áudio existir, carregá-lo
+        if (audioExists) {
+            document.getElementById(`audio-${index}`).src = `http://localhost:3000/audio/${index}`;
+        }
+    }
+}
+
+// Função para verificar se um áudio existe no servidor
+async function checkAudioExists(index) {
+    try {
+        const response = await fetch(`http://localhost:3000/audio/${index}`, {
+            method: 'HEAD' // Usamos HEAD para verificar sem baixar o arquivo
+        });
+        return response.ok;
+    } catch (error) {
+        return false;
+    }
 }
 
 function startRecording(index) {

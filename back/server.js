@@ -60,6 +60,46 @@ app.post("/upload", upload.single("audio"), (req, res) => {
     });
 });
 
+
+// Novo endpoint para obter áudio por índice
+app.get("/audio/:index", (req, res) => {
+    const index = req.params.index;
+    const audioPath = path.join(uploadDir, `${index}.webm`);
+    
+    if (fs.existsSync(audioPath)) {
+        const stat = fs.statSync(audioPath);
+        const fileSize = stat.size;
+        const range = req.headers.range;
+
+        if (range) {
+            // Suporte para streaming de áudio
+            const parts = range.replace(/bytes=/, "").split("-");
+            const start = parseInt(parts[0], 10);
+            const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+            const chunksize = (end - start) + 1;
+            const file = fs.createReadStream(audioPath, { start, end });
+            const head = {
+                'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+                'Accept-Ranges': 'bytes',
+                'Content-Length': chunksize,
+                'Content-Type': 'audio/webm',
+            };
+            res.writeHead(206, head);
+            file.pipe(res);
+        } else {
+            const head = {
+                'Content-Length': fileSize,
+                'Content-Type': 'audio/webm',
+            };
+            res.writeHead(200, head);
+            fs.createReadStream(audioPath).pipe(res);
+        }
+    } else {
+        res.status(404).send('Áudio não encontrado');
+    }
+});
+
+
 app.post("/merge", async (req, res) => {
     console.log("Iniciando a mesclagem dos áudios...");
 
