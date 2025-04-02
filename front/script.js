@@ -64,12 +64,13 @@ async function crateAudioItem(contentDiv, index){
     card.id = `card-${index}`;
     
     card.innerHTML = `
-        <div class="card-header">
-            <input type="checkbox" id="checkbox-${index}" class="card-checkbox" onchange="toggleCardSelection(${index})">
+        <div class="bg-white mb-3 card-header">
+            <input type="checkbox" id="checkbox-${index}" class="btn-check card-checkbox" onchange="toggleCardSelection(${index})">
+            <label class="btn btn-success" for="checkbox-${index}">OK</label>
             <p>${paragraphs[index]}</p>
         </div>
-        <button class="record-button" onclick="startRecording(${index})">Gravar</button>
-        <button class="record-button recording hidden" onclick="stopRecording(${index})">Parar</button>
+        <button class="mx-3 btn btn-success record-button" onclick="startRecording(${index})">Gravar</button>
+        <button class="mx-3 btn btn-danger record-button recording d-none" onclick="stopRecording(${index})">Parar</button>
         <audio controls class="hidden" id="audio-${index}"></audio>
     `;
     
@@ -93,7 +94,7 @@ function startRecording(index) {
             recordings[index] = audioUrl;
             
             document.getElementById(`audio-${index}`).src = audioUrl;
-            document.getElementById(`audio-${index}`).classList.remove('hidden');
+            document.getElementById(`audio-${index}`).classList.remove('d-none');
         };
         
         mediaRecorder.start();
@@ -143,8 +144,8 @@ function toggleButtons(index, recording) {
     const recordButton = card.querySelector('.record-button');
     const stopButton = card.querySelector('.recording');
 
-    recordButton.classList.toggle('hidden', recording);
-    stopButton.classList.toggle('hidden', !recording);
+    recordButton.classList.toggle('d-none', recording);
+    stopButton.classList.toggle('d-none', !recording);
 }
 
 document.getElementById('mergeButton').addEventListener('click', mergeAudios);

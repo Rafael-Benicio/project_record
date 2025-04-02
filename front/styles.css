@@ -1,5 +1,10 @@
+* {
+    padding: 0;
+    margin: 0;
+}
+
 body { font-family: Arial, sans-serif; padding: 20px; }
-.card { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+
 .hidden { display: none; }
 .button { padding: 10px; cursor: pointer; border: none; margin-right: 5px; }
 .recording { background-color: red; color: white; }
@@ -16,7 +21,7 @@ audio {
 }
 
 .card {
-    border: 1px solid #ccc;
+    border: 1px solid #ddd;
     padding: 15px;
     margin: 10px 0;
     border-radius: 5px;
@@ -30,7 +35,7 @@ audio {
 
 .card-header {
     display: flex;
-    align-items: center;
+    align-items: start;
     gap: 10px;
 }
 
