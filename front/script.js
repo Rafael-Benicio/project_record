@@ -64,7 +64,10 @@ async function crateAudioItem(contentDiv, index){
     card.id = `card-${index}`;
     
     card.innerHTML = `
-        <p>${paragraphs[index]}</p>
+        <div class="card-header">
+            <input type="checkbox" id="checkbox-${index}" class="card-checkbox" onchange="toggleCardSelection(${index})">
+            <p>${paragraphs[index]}</p>
+        </div>
         <button class="record-button" onclick="startRecording(${index})">Gravar</button>
         <button class="record-button recording hidden" onclick="stopRecording(${index})">Parar</button>
         <audio controls class="hidden" id="audio-${index}"></audio>
@@ -119,6 +122,18 @@ async function stopRecording(index) {
         
         // Atualizar o elemento de áudio com a versão do servidor
         await updateAudioElement(index);
+    }
+}
+
+// Adicione esta nova função para lidar com a seleção da checkbox
+function toggleCardSelection(index) {
+    const card = document.getElementById(`card-${index}`);
+    const checkbox = document.getElementById(`checkbox-${index}`);
+    
+    if (checkbox.checked) {
+        card.classList.add('selected');
+    } else {
+        card.classList.remove('selected');
     }
 }
 

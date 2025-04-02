@@ -14,3 +14,30 @@ audio {
 .hidden {
     display: none;
 }
+
+.card {
+    border: 1px solid #ccc;
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+.card.selected {
+    background-color: #d4edda; /* Verde claro */
+    border-color: #c3e6cb;
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-checkbox {
+    margin-right: 10px;
+}
+
+.card p {
+    margin: 0;
+}
