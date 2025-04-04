@@ -70,7 +70,7 @@ async function crateAudioItem(contentDiv, index){
         card.innerHTML = `
             <div class="bg-white mb-3 card-header">
                 <input type="checkbox" id="checkbox-${index}" class="btn-check card-checkbox" onchange="toggleCardSelection(${index})">
-                <label class="btn btn-success" for="checkbox-${index}">OK</label>
+                <label id="label-${index}" class="btn btn-danger" for="checkbox-${index}">NO</label>
                 <p>${paragraphs[index]}</p>
             </div>
             <button class="mx-3 btn btn-success record-button" onclick="startRecording(${index})">Gravar</button>
@@ -136,11 +136,18 @@ async function stopRecording(index) {
 function toggleCardSelection(index) {
     const card = document.getElementById(`card-${index}`);
     const checkbox = document.getElementById(`checkbox-${index}`);
+    const label = document.getElementById(`label-${index}`);
     
     if (checkbox.checked) {
-        card.classList.add('selected');
+        card.classList.add('bg-success-subtle');
+        label.classList.remove('btn-danger');
+        label.innerText = "OK"
+        label.classList.add('btn-success');
     } else {
-        card.classList.remove('selected');
+        label.classList.add('btn-danger');
+        label.innerText = "NO"
+        card.classList.remove('btn-success');
+        card.classList.remove('bg-success-subtle');
     }
 }
 
