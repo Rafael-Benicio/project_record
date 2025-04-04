@@ -63,16 +63,22 @@ async function crateAudioItem(contentDiv, index){
     card.className = 'card';
     card.id = `card-${index}`;
     
-    card.innerHTML = `
-        <div class="bg-white mb-3 card-header">
-            <input type="checkbox" id="checkbox-${index}" class="btn-check card-checkbox" onchange="toggleCardSelection(${index})">
-            <label class="btn btn-success" for="checkbox-${index}">OK</label>
-            <p>${paragraphs[index]}</p>
-        </div>
-        <button class="mx-3 btn btn-success record-button" onclick="startRecording(${index})">Gravar</button>
-        <button class="mx-3 btn btn-danger record-button recording d-none" onclick="stopRecording(${index})">Parar</button>
-        <audio controls class="hidden" id="audio-${index}"></audio>
-    `;
+    if (paragraphs[index][0]=='#'){
+        let hn = paragraphs[index].split("#").length -1
+        card.innerHTML = `<h${hn}>${paragraphs[index].slice(hn,-1)}</h${hn}>`
+    }else{
+        card.innerHTML = `
+            <div class="bg-white mb-3 card-header">
+                <input type="checkbox" id="checkbox-${index}" class="btn-check card-checkbox" onchange="toggleCardSelection(${index})">
+                <label class="btn btn-success" for="checkbox-${index}">OK</label>
+                <p>${paragraphs[index]}</p>
+            </div>
+            <button class="mx-3 btn btn-success record-button" onclick="startRecording(${index})">Gravar</button>
+            <button class="mx-3 btn btn-danger record-button recording d-none" onclick="stopRecording(${index})">Parar</button>
+            <audio controls class="hidden" id="audio-${index}"></audio>
+        `;
+    }
+
     
     contentDiv.appendChild(card);
     
