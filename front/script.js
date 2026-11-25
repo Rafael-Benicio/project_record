@@ -292,38 +292,42 @@ class AudioRecorderWorkspace {
 }
 
 /**
- * Binds DOM event listeners to initialize the recorder workspace.
+ * Creates the FileLoaderController wired to localStorage recent history.
+ * @param {AudioRecorderWorkspace} workspace - Active recorder workspace.
+ * @returns {FileLoaderController} Configured file loader controller.
+ * @example const loader = createFileLoader(workspace);
+ */
+function createFileLoader(workspace) {
+    const recentStorage = new RecentFilesStorage(
+        window.localStorage,
+        RECENT_FILES_STORAGE_KEY,
+        MAX_RECENT_FILES
+    );
+    const loaderElements = {
+        dropZone: document.getElementById("dropZone"),
+        fileInput: document.getElementById("fileInput"),
+        recentFilesList: document.getElementById("recentFilesList")
+    };
+    return new FileLoaderController(
+        recentStorage,
+        loaderElements,
+        (lines) => workspace.renderParagraphs(lines)
+    );
+}
+
+/**
+ * Binds DOM components to initialize the recorder workspace and file loader.
  * @example initializeWorkspace();
  */
 function initializeWorkspace() {
     const contentContainer = document.getElementById("content");
     const mergeButton = document.getElementById("mergeButton");
-    const fileInput = document.getElementById("fileInput");
     const workspace = new AudioRecorderWorkspace(
         { sendAudioToServer, checkAudioExists, mergeAudios },
         contentContainer
     );
+    createFileLoader(workspace).initialize();
     mergeButton.addEventListener("click", () => workspace.apiClient.mergeAudios());
-    fileInput.addEventListener("change", (changeEvent) => handleTextFileSelection(changeEvent, workspace));
-}
-
-/**
- * Reads selected text file and triggers paragraph rendering.
- * @param {Event} changeEvent - File input change event.
- * @param {AudioRecorderWorkspace} workspace - Active workspace instance.
- * @example fileInput.addEventListener("change", (ev) => handleTextFileSelection(ev, workspace));
- */
-function handleTextFileSelection(changeEvent, workspace) {
-    const selectedFile = changeEvent.target.files[0];
-    if (!selectedFile) return;
-    const reader = new FileReader();
-    reader.onload = (loadEvent) => {
-        const lines = String(loadEvent.target.result)
-            .split("\n")
-            .filter((line) => line.trim() !== "");
-        workspace.renderParagraphs(lines);
-    };
-    reader.readAsText(selectedFile);
 }
 
 initializeWorkspace();

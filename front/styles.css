@@ -24,6 +24,61 @@ body {
     color: white;
 }
 
+.loader-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.drop-zone {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 2px dashed #ced4da;
+    border-radius: 6px;
+    background-color: #f8f9fa;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.drop-zone--active {
+    border-color: #198754;
+    background-color: #d1e7dd;
+}
+
+.drop-zone__hint {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.recent-files {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.recent-files__title {
+    font-weight: 600;
+    color: #495057;
+}
+
+.recent-files__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.recent-files__empty {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
 audio {
     width: 100%;
     margin-top: 10px;

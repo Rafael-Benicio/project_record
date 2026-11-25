@@ -8,13 +8,24 @@
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
 </head>
 <body>
-    <input type="file" accept=".txt" id="fileInput" class="hidden">
-    <label for="fileInput" class="button btn btn-success">Carregar Texto</label>
+    <div class="loader-toolbar mb-3">
+        <div id="dropZone" class="drop-zone">
+            <input type="file" accept=".txt,.md" id="fileInput" class="hidden">
+            <label for="fileInput" class="button btn btn-success mb-0">Carregar Texto</label>
+            <span class="drop-zone__hint">ou arraste e solte um arquivo .txt ou .md na página</span>
+        </div>
+        <section id="recentFilesSection" class="recent-files" aria-label="Arquivos recentes">
+            <span class="recent-files__title">Recentes:</span>
+            <ul id="recentFilesList" class="recent-files__list"></ul>
+        </section>
+    </div>
     <div id="content"></div>
     <button id="mergeButton" class="button mt-4 btn btn-danger">Baixar Áudio Final</button>
-    
+
     <script src="./constants.js"></script>
     <script src="./api_request.js"></script>
+    <script src="./recent_files_storage.js"></script>
+    <script src="./file_loader_controller.js"></script>
     <script src="./script.js"></script>
 </body>
 </html>
