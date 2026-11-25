@@ -135,3 +135,15 @@ const HIDDEN_CLASS = "hidden";
  * @type {number}
  */
 const DRAG_DEPTH_STEP = 1;
+
+/**
+ * Button label for toggling inline paragraph text editing.
+ * @type {string}
+ */
+const BUTTON_TEXT_EDIT = "Editar";
+
+/**
+ * Minimum visible rows for the inline paragraph editor textarea.
+ * @type {number}
+ */
+const MIN_EDITOR_ROWS = 3;

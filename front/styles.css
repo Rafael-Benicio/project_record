@@ -101,6 +101,31 @@ audio {
     gap: 10px;
 }
 
+.card-header__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.card-header__body {
+    flex: 1;
+}
+
+.card-text-editor {
+    width: 100%;
+    resize: vertical;
+    background-color: #ffffff;
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+.card-text-editor[readonly] {
+    background-color: #f8f9fa;
+    border-color: #dee2e6;
+    box-shadow: none;
+    cursor: default;
+}
+
 .card-checkbox {
     margin-right: 10px;
 }

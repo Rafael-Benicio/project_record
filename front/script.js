@@ -15,12 +15,14 @@ class AudioRecorderWorkspace {
      * @param {HTMLElement} contentContainer - DOM element receiving paragraph cards.
      * @example const app = new AudioRecorderWorkspace(apiClient, contentElement);
      */
-    constructor(apiClient, contentContainer) {
+    constructor(apiClient, contentContainer, onParagraphsChanged = null) {
         if (!apiClient || !contentContainer) {
             throw new Error("Missing workspace dependencies; expected apiClient and contentContainer");
         }
         this.apiClient = apiClient;
         this.contentContainer = contentContainer;
+        this.onParagraphsChanged = onParagraphsChanged;
+        this.currentFileName = null;
         this.paragraphs = [];
         this.mediaRecorders = new Map();
         this.chunksByIndex = new Map();
@@ -64,10 +66,12 @@ class AudioRecorderWorkspace {
     /**
      * Renders all loaded paragraphs into ordered cards.
      * @param {string[]} loadedParagraphs - Non-empty text lines from loaded file.
+     * @param {string|null} [fileName=null] - Source file name for persistence updates.
      * @returns {Promise<void>}
-     * @example await workspace.renderParagraphs(["# Title", "First paragraph"]);
+     * @example await workspace.renderParagraphs(["# Title", "First paragraph"], "script.txt");
      */
-    async renderParagraphs(loadedParagraphs) {
+    async renderParagraphs(loadedParagraphs, fileName = null) {
+        this.currentFileName = fileName;
         this.paragraphs = loadedParagraphs;
         this.contentContainer.innerHTML = "";
         const creations = this.paragraphs.map((text, index) => this.createAudioItem(index, text));
@@ -147,7 +151,7 @@ class AudioRecorderWorkspace {
     }
 
     /**
-     * Builds a card header with checkbox toggle and safe paragraph text.
+     * Builds a card header with status controls below-aligned edit button and paragraph body.
      * @param {number} index - Card index.
      * @param {string} text - Paragraph text.
      * @returns {HTMLDivElement} Header container element.
@@ -156,22 +160,141 @@ class AudioRecorderWorkspace {
     createCardHeader(index, text) {
         const header = document.createElement("div");
         header.className = "bg-white mb-3 card-header";
+        header.append(this.createStatusControls(index), this.createParagraphBody(index, text));
+        return header;
+    }
+
+    /**
+     * Builds the left control column containing completion toggle and edit button.
+     * @param {number} index - Card index.
+     * @returns {HTMLDivElement} Controls column element.
+     * @example const controls = workspace.createStatusControls(0);
+     */
+    createStatusControls(index) {
+        const controls = document.createElement("div");
+        controls.className = "card-header__controls";
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.id = `checkbox-${index}`;
         checkbox.className = "btn-check card-checkbox";
         checkbox.addEventListener("change", () => this.toggleCardSelection(index));
+        controls.append(checkbox, this.createStatusLabel(index, checkbox.id), this.createEditButton(index));
+        return controls;
+    }
 
+    /**
+     * Builds the "NO"/"OK" toggle label for a paragraph card.
+     * @param {number} index - Card index.
+     * @param {string} checkboxId - Associated checkbox element ID.
+     * @returns {HTMLLabelElement} Configured label element.
+     * @example const label = workspace.createStatusLabel(0, "checkbox-0");
+     */
+    createStatusLabel(index, checkboxId) {
         const label = document.createElement("label");
         label.id = `label-${index}`;
         label.className = "btn btn-danger";
-        label.htmlFor = checkbox.id;
+        label.htmlFor = checkboxId;
         label.textContent = STATUS_LABEL_NO;
+        return label;
+    }
 
-        const paragraph = document.createElement("p");
-        paragraph.textContent = text;
-        header.append(checkbox, label, paragraph);
-        return header;
+    /**
+     * Builds the inline edit button positioned below the "NO"/"OK" toggle.
+     * @param {number} index - Card index.
+     * @returns {HTMLButtonElement} Configured edit button.
+     * @example const editBtn = workspace.createEditButton(0);
+     */
+    createEditButton(index) {
+        const button = this.createActionButton(
+            BUTTON_TEXT_EDIT,
+            "btn btn-outline-secondary btn-sm card-edit-button",
+            () => this.toggleParagraphEdit(index)
+        );
+        button.type = "button";
+        button.id = `edit-${index}`;
+        button.setAttribute("aria-pressed", "false");
+        return button;
+    }
+
+    /**
+     * Builds the initially read-only paragraph text box container.
+     * @param {number} index - Card index.
+     * @param {string} text - Initial paragraph text.
+     * @returns {HTMLDivElement} Body container element.
+     * @example const body = workspace.createParagraphBody(0, "Line");
+     */
+    createParagraphBody(index, text) {
+        const body = document.createElement("div");
+        body.className = "card-header__body";
+        const editor = document.createElement("textarea");
+        editor.id = `text-${index}`;
+        editor.rows = MIN_EDITOR_ROWS;
+        editor.readOnly = true;
+        editor.className = "form-control card-text-editor";
+        editor.value = text;
+        body.appendChild(editor);
+        return body;
+    }
+
+    /**
+     * Toggles a paragraph text box between locked (read-only) and editable states.
+     * @param {number} index - Card index.
+     * @example workspace.toggleParagraphEdit(0);
+     */
+    toggleParagraphEdit(index) {
+        const editor = document.getElementById(`text-${index}`);
+        const editButton = document.getElementById(`edit-${index}`);
+        if (!editor || !editButton) return;
+
+        if (editor.readOnly) {
+            this.unlockParagraphEditor(editor, editButton);
+            return;
+        }
+        this.lockParagraphEditor(index, editor, editButton);
+    }
+
+    /**
+     * Unlocks a paragraph text box so the user can edit its text.
+     * @param {HTMLTextAreaElement} editor - Textarea editor element.
+     * @param {HTMLButtonElement} editButton - Edit toggle button.
+     * @example workspace.unlockParagraphEditor(textarea, btn);
+     */
+    unlockParagraphEditor(editor, editButton) {
+        editor.readOnly = false;
+        editButton.classList.replace("btn-outline-secondary", "btn-primary");
+        editButton.setAttribute("aria-pressed", "true");
+        editor.focus();
+    }
+
+    /**
+     * Saves modified text, locks the text box again, and syncs recent files.
+     * @param {number} index - Card index.
+     * @param {HTMLTextAreaElement} editor - Textarea editor element.
+     * @param {HTMLButtonElement} editButton - Edit toggle button.
+     * @example workspace.lockParagraphEditor(0, textarea, btn);
+     */
+    lockParagraphEditor(index, editor, editButton) {
+        const updatedText = editor.value.trim();
+        if (!updatedText) {
+            alert(`Invalid empty paragraph at index=${index}; expected non-empty text`);
+            editor.focus();
+            return;
+        }
+        this.paragraphs[index] = updatedText;
+        editor.value = updatedText;
+        editor.readOnly = true;
+        editButton.classList.replace("btn-primary", "btn-outline-secondary");
+        editButton.setAttribute("aria-pressed", "false");
+        this.notifyParagraphsUpdated();
+    }
+
+    /**
+     * Notifies listener when paragraph text is edited so recent history stays in sync.
+     * @example workspace.notifyParagraphsUpdated();
+     */
+    notifyParagraphsUpdated() {
+        if (!this.onParagraphsChanged || !this.currentFileName) return;
+        this.onParagraphsChanged(this.currentFileName, this.paragraphs.join("\n"));
     }
 
     /**
@@ -294,15 +417,11 @@ class AudioRecorderWorkspace {
 /**
  * Creates the FileLoaderController wired to localStorage recent history.
  * @param {AudioRecorderWorkspace} workspace - Active recorder workspace.
+ * @param {RecentFilesStorage} recentStorage - Recent files persistence store.
  * @returns {FileLoaderController} Configured file loader controller.
- * @example const loader = createFileLoader(workspace);
+ * @example const loader = createFileLoader(workspace, recentStorage);
  */
-function createFileLoader(workspace) {
-    const recentStorage = new RecentFilesStorage(
-        window.localStorage,
-        RECENT_FILES_STORAGE_KEY,
-        MAX_RECENT_FILES
-    );
+function createFileLoader(workspace, recentStorage) {
     const loaderElements = {
         loaderToolbar: document.getElementById("loaderToolbar"),
         dropZone: document.getElementById("dropZone"),
@@ -313,7 +432,7 @@ function createFileLoader(workspace) {
     return new FileLoaderController(
         recentStorage,
         loaderElements,
-        (lines) => workspace.renderParagraphs(lines)
+        (lines, fileName) => workspace.renderParagraphs(lines, fileName)
     );
 }
 
@@ -324,11 +443,17 @@ function createFileLoader(workspace) {
 function initializeWorkspace() {
     const contentContainer = document.getElementById("content");
     const mergeButton = document.getElementById("mergeButton");
+    const recentStorage = new RecentFilesStorage(
+        window.localStorage,
+        RECENT_FILES_STORAGE_KEY,
+        MAX_RECENT_FILES
+    );
     const workspace = new AudioRecorderWorkspace(
         { sendAudioToServer, checkAudioExists, mergeAudios },
-        contentContainer
+        contentContainer,
+        (fileName, updatedContent) => recentStorage.saveOpenedFile(fileName, updatedContent)
     );
-    createFileLoader(workspace).initialize();
+    createFileLoader(workspace, recentStorage).initialize();
     mergeButton.addEventListener("click", () => workspace.apiClient.mergeAudios());
 }
 
