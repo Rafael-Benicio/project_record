@@ -1,8 +1,17 @@
 # Important
-- The application being developed is a Todo List App.
+- The application being developed is an Audio Recorder and Merger App (paragraph-by-paragraph audio recording, playback, and MP3 concatenation).
 - Always present an action plan before starting modifications.
 - **Comments & Documentation**: All comments and documentation within the code MUST be in English.
 - **Notification**: Whenever you finish a task, run the `notify-send` command in the bash shell as described in the custom commands.
+
+# Features
+- **Text & Markdown Loading**: Load `.txt` and `.md` script files via the upload button or page-wide Drag & Drop (`FileLoaderController`).
+- **Auto-Hide Loader Toolbar**: Automatically hide `#loaderToolbar` (upload button, drop zone, and recent files list) once a text file is loaded.
+- **Recent Files History**: Persist up to 5 recently opened `.txt`/`.md` files in `localStorage` (`RecentFilesStorage`) for one-click reopening after page reloads, with a **Limpar** button (`clearRecentsButton`) to clear the list.
+- **Paragraph & Heading Rendering**: Split loaded content into non-empty lines, rendering `#`-prefixed headings (`h1`–`h6`) safely via `textContent` and creating interactive paragraph cards with `OK`/`NO` completion checkboxes (`AudioRecorderWorkspace`).
+- **Per-Paragraph Audio Recording & Streaming**: Capture microphone audio per card using `MediaRecorder` (preventing concurrent recordings), upload segments via `POST /upload`, and stream stored `.webm` files with HTTP Range support via `GET /audio/:index`.
+- **Audio Conversion & Merging**: Convert indexed `.webm` recordings to `.mp3` and concatenate them in numeric order via `FfmpegAdapter` (`POST /merge`), returning `final_audio.mp3` and cleaning up temporary files.
+- **Static Hosting & Auto-Open Browser**: Serve `/front` statically from Express and automatically open `http://localhost:3000` in the system's default browser on startup (`openBrowser`).
 
 # Architecture
 - Layers: Controller -> Service -> Repository.
