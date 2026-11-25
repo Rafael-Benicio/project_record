@@ -1,10 +1,14 @@
+:root {
+    --bs-body-font-family: "Bookerly", Georgia, serif;
+}
+
 * {
     padding: 0;
     margin: 0;
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: "Bookerly", Georgia, serif;
     padding: 20px;
 }
 
