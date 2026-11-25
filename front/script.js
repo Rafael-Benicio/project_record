@@ -1,178 +1,329 @@
-let paragraphs = [];
-let recordings = {};
-let mediaRecorders = [];
-let audioChunks = [];
-let isRecording = false;
-let audioStream;  // Variável para armazenar o stream do microfone
-const BACK_URL = "http://localhost:3000"
+/**
+ * @typedef {object} AudioApiClient
+ * @property {(blob: Blob, index: number) => Promise<boolean>} sendAudioToServer
+ * @property {(index: number) => Promise<boolean>} checkAudioExists
+ * @property {() => Promise<void>} mergeAudios
+ */
 
-// Função para obter o stream do microfone
-function getAudioStream() {
-    if (audioStream) {
-        return Promise.resolve(audioStream);  // Retorna o stream já existente
-    }
-    return navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-        audioStream = stream;  // Armazena o stream
-        return audioStream;
-    });
-}
-
-// Adicione esta nova função para atualizar o áudio de um card específico
-async function updateAudioElement(index) {
-    const audioExists = await checkAudioExists(index);
-    const audioElement = document.getElementById(`audio-${index}`);
-    
-    if (audioExists) {
-        // Adiciona um timestamp na URL para evitar cache
-        audioElement.src = `${BACK_URL}/audio/${index}?t=${Date.now()}`;
-        audioElement.classList.remove('hidden');
-    } else {
-        audioElement.src = '';
-        audioElement.classList.add('hidden');
-    }
-}
-
-async function renderParagraphs() {
-    const contentDiv = document.getElementById('content');
-    contentDiv.innerHTML = '';
-    
-    // Criar um array de promessas para criar os itens na ordem correta
-    const creationPromises = [];
-    for (let index = 0; index < paragraphs.length; index++) {
-        creationPromises.push(crateAudioItem(contentDiv, index));
-    }
-    
-    // Esperar todas as criações serem concluídas
-    await Promise.all(creationPromises);
-    
-    // Reordenar os elementos filhos com base no índice (caso necessário)
-    const cards = Array.from(contentDiv.children);
-    cards.sort((a, b) => {
-        const aIndex = parseInt(a.id.split('-')[1]);
-        const bIndex = parseInt(b.id.split('-')[1]);
-        return aIndex - bIndex;
-    });
-    
-    // Reinserir na ordem correta
-    cards.forEach(card => contentDiv.appendChild(card));
-}
-
-// Modifique a função crateAudioItem para usar a nova função updateAudioElement
-async function crateAudioItem(contentDiv, index){
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.id = `card-${index}`;
-    
-    if (paragraphs[index][0]=='#'){
-        let hn = paragraphs[index].split("#").length -1
-        card.innerHTML = `<h${hn}>${paragraphs[index].slice(hn,-1)}</h${hn}>`
-    }else{
-        card.innerHTML = `
-            <div class="bg-white mb-3 card-header">
-                <input type="checkbox" id="checkbox-${index}" class="btn-check card-checkbox" onchange="toggleCardSelection(${index})">
-                <label id="label-${index}" class="btn btn-danger" for="checkbox-${index}">NO</label>
-                <p>${paragraphs[index]}</p>
-            </div>
-            <button class="mx-3 btn btn-success record-button" onclick="startRecording(${index})">Gravar</button>
-            <button class="mx-3 btn btn-danger record-button recording d-none" onclick="stopRecording(${index})">Parar</button>
-            <audio controls class="hidden" id="audio-${index}"></audio>
-        `;
+/**
+ * Manages paragraph rendering, DOM state, and per-paragraph audio recording.
+ */
+class AudioRecorderWorkspace {
+    /**
+     * Initializes workspace with injected API client and DOM container.
+     * @param {AudioApiClient} apiClient - Backend HTTP API functions.
+     * @param {HTMLElement} contentContainer - DOM element receiving paragraph cards.
+     * @example const app = new AudioRecorderWorkspace(apiClient, contentElement);
+     */
+    constructor(apiClient, contentContainer) {
+        if (!apiClient || !contentContainer) {
+            throw new Error("Missing workspace dependencies; expected apiClient and contentContainer");
+        }
+        this.apiClient = apiClient;
+        this.contentContainer = contentContainer;
+        this.paragraphs = [];
+        this.mediaRecorders = new Map();
+        this.chunksByIndex = new Map();
+        this.activeRecorderIndex = null;
+        this.audioStream = null;
     }
 
-    
-    contentDiv.appendChild(card);
-    
-    // Verificar e carregar o áudio inicial
-    await updateAudioElement(index);
-    
-    return card;
-}
+    /**
+     * Retrieves or reuses the active microphone MediaStream.
+     * @returns {Promise<MediaStream>} Active audio stream.
+     * @example const stream = await workspace.getAudioStream();
+     */
+    async getAudioStream() {
+        if (this.audioStream) {
+            return this.audioStream;
+        }
+        this.audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        return this.audioStream;
+    }
 
-function startRecording(index) {
-    getAudioStream().then(stream => {
-        let mediaRecorder = new MediaRecorder(stream);
-        audioChunks = [];
-        isRecording = true;
-        mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
-        mediaRecorder.onstop = () => {
-            const audioBlob = new Blob(audioChunks, { type: "audio/wav" });
-            const audioUrl = URL.createObjectURL(audioBlob);
-            recordings[index] = audioUrl;
-            
-            document.getElementById(`audio-${index}`).src = audioUrl;
-            document.getElementById(`audio-${index}`).classList.remove('d-none');
-        };
-        
-        mediaRecorder.start();
-        mediaRecorders[index] = mediaRecorder;
-        toggleButtons(index, true);
-    });
-}
+    /**
+     * Updates the audio element source for a card based on server availability.
+     * @param {number} index - Paragraph index.
+     * @returns {Promise<void>}
+     * @example await workspace.updateAudioElement(0);
+     */
+    async updateAudioElement(index) {
+        const audioElement = document.getElementById(`audio-${index}`);
+        if (!audioElement) return;
 
-// Modifique a função stopRecording para chamar a atualização após o upload
-async function stopRecording(index) {
-    if (mediaRecorders[index] && isRecording) {
-        // Criar uma Promise para aguardar o evento 'onstop'
-        const audioBlob = await new Promise(resolve => {
-            mediaRecorders[index].onstop = () => {
-                const blob = new Blob(audioChunks, { type: "audio/wav" });
-                resolve(blob);
-            };
-            mediaRecorders[index].stop();
+        const audioExists = await this.apiClient.checkAudioExists(index);
+        if (audioExists) {
+            audioElement.src = `${BACK_URL}/audio/${index}?t=${Date.now()}`;
+            audioElement.classList.remove("hidden");
+            return;
+        }
+        audioElement.src = "";
+        audioElement.classList.add("hidden");
+    }
+
+    /**
+     * Renders all loaded paragraphs into ordered cards.
+     * @param {string[]} loadedParagraphs - Non-empty text lines from loaded file.
+     * @returns {Promise<void>}
+     * @example await workspace.renderParagraphs(["# Title", "First paragraph"]);
+     */
+    async renderParagraphs(loadedParagraphs) {
+        this.paragraphs = loadedParagraphs;
+        this.contentContainer.innerHTML = "";
+        const creations = this.paragraphs.map((text, index) => this.createAudioItem(index, text));
+        await Promise.all(creations);
+        this.sortAndReappendCards();
+    }
+
+    /**
+     * Sorts rendered card elements numerically by their index ID.
+     * @example workspace.sortAndReappendCards();
+     */
+    sortAndReappendCards() {
+        const cards = Array.from(this.contentContainer.children);
+        cards.sort((first, second) => {
+            const firstIdx = parseInt(first.id.split(CARD_ID_DELIMITER)[CARD_INDEX_SEGMENT], DECIMAL_RADIX);
+            const secondIdx = parseInt(second.id.split(CARD_ID_DELIMITER)[CARD_INDEX_SEGMENT], DECIMAL_RADIX);
+            return firstIdx - secondIdx;
         });
+        cards.forEach((card) => this.contentContainer.appendChild(card));
+    }
 
-        isRecording = false;
-        toggleButtons(index, false);
+    /**
+     * Creates, appends, and hydrates a paragraph card element.
+     * @param {number} index - Paragraph index.
+     * @param {string} text - Paragraph or heading text.
+     * @returns {Promise<HTMLElement>} Created card element.
+     * @example await workspace.createAudioItem(0, "Hello world");
+     */
+    async createAudioItem(index, text) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.id = `card-${index}`;
+        this.populateCardElement(card, index, text);
+        this.contentContainer.appendChild(card);
+        await this.updateAudioElement(index);
+        return card;
+    }
 
-        // Enviar o Blob para o servidor
-        await sendAudioToServer(audioBlob, index);
-        
-        // Atualizar o elemento de áudio com a versão do servidor
-        await updateAudioElement(index);
+    /**
+     * Populates a card element safely without raw HTML string interpolation.
+     * @param {HTMLElement} card - Card container element.
+     * @param {number} index - Paragraph index.
+     * @param {string} text - Paragraph or heading text.
+     * @example workspace.populateCardElement(card, 0, "Sample line");
+     */
+    populateCardElement(card, index, text) {
+        if (text.startsWith(HEADING_PREFIX)) {
+            card.appendChild(this.createHeadingElement(text));
+            return;
+        }
+        card.appendChild(this.createCardHeader(index, text));
+        card.appendChild(this.createActionButton(
+            BUTTON_TEXT_RECORD,
+            "mx-3 btn btn-success record-button",
+            () => this.startRecording(index)
+        ));
+        card.appendChild(this.createActionButton(
+            BUTTON_TEXT_STOP,
+            "mx-3 btn btn-danger record-button recording d-none",
+            () => this.stopRecording(index)
+        ));
+        card.appendChild(this.createAudioElement(index));
+    }
+
+    /**
+     * Builds a sanitized heading element clamped between h1 and h6.
+     * @param {string} rawText - Markdown-prefixed heading line.
+     * @returns {HTMLHeadingElement} Created heading element.
+     * @example const h2 = workspace.createHeadingElement("## Chapter 1");
+     */
+    createHeadingElement(rawText) {
+        const prefixCount = rawText.split(HEADING_PREFIX).length - MIN_HEADING_LEVEL;
+        const clampedLevel = Math.min(Math.max(prefixCount, MIN_HEADING_LEVEL), MAX_HEADING_LEVEL);
+        const heading = document.createElement(`h${clampedLevel}`);
+        heading.textContent = rawText.slice(prefixCount).trim();
+        return heading;
+    }
+
+    /**
+     * Builds a card header with checkbox toggle and safe paragraph text.
+     * @param {number} index - Card index.
+     * @param {string} text - Paragraph text.
+     * @returns {HTMLDivElement} Header container element.
+     * @example const header = workspace.createCardHeader(0, "Line");
+     */
+    createCardHeader(index, text) {
+        const header = document.createElement("div");
+        header.className = "bg-white mb-3 card-header";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = `checkbox-${index}`;
+        checkbox.className = "btn-check card-checkbox";
+        checkbox.addEventListener("change", () => this.toggleCardSelection(index));
+
+        const label = document.createElement("label");
+        label.id = `label-${index}`;
+        label.className = "btn btn-danger";
+        label.htmlFor = checkbox.id;
+        label.textContent = STATUS_LABEL_NO;
+
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        header.append(checkbox, label, paragraph);
+        return header;
+    }
+
+    /**
+     * Creates a styled button wired to an event handler.
+     * @param {string} labelText - Visible button text.
+     * @param {string} className - CSS class list.
+     * @param {() => void} onClick - Click callback.
+     * @returns {HTMLButtonElement} Configured button element.
+     * @example const btn = workspace.createActionButton("Gravar", "btn", fn);
+     */
+    createActionButton(labelText, className, onClick) {
+        const button = document.createElement("button");
+        button.className = className;
+        button.textContent = labelText;
+        button.addEventListener("click", onClick);
+        return button;
+    }
+
+    /**
+     * Creates an initially hidden HTML5 audio player element.
+     * @param {number} index - Paragraph index.
+     * @returns {HTMLAudioElement} Audio element.
+     * @example const audio = workspace.createAudioElement(0);
+     */
+    createAudioElement(index) {
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.className = "hidden";
+        audio.id = `audio-${index}`;
+        return audio;
+    }
+
+    /**
+     * Starts audio recording for a single paragraph card.
+     * @param {number} index - Target paragraph index.
+     * @returns {Promise<void>}
+     * @example await workspace.startRecording(0);
+     */
+    async startRecording(index) {
+        if (this.activeRecorderIndex !== null) {
+            alert(`Recording active on card=${this.activeRecorderIndex}; expected stop before starting another`);
+            return;
+        }
+        const stream = await this.getAudioStream();
+        const mediaRecorder = new MediaRecorder(stream);
+        this.chunksByIndex.set(index, []);
+        mediaRecorder.ondataavailable = (event) => this.chunksByIndex.get(index).push(event.data);
+        mediaRecorder.start();
+        this.mediaRecorders.set(index, mediaRecorder);
+        this.activeRecorderIndex = index;
+        this.toggleButtons(index, true);
+    }
+
+    /**
+     * Stops recording for the given card, uploads audio, and refreshes player.
+     * @param {number} index - Target paragraph index.
+     * @returns {Promise<void>}
+     * @example await workspace.stopRecording(0);
+     */
+    async stopRecording(index) {
+        const mediaRecorder = this.mediaRecorders.get(index);
+        if (!mediaRecorder || this.activeRecorderIndex !== index) return;
+
+        const audioBlob = await this.finalizeRecordingBlob(mediaRecorder, index);
+        this.activeRecorderIndex = null;
+        this.toggleButtons(index, false);
+        await this.apiClient.sendAudioToServer(audioBlob, index);
+        await this.updateAudioElement(index);
+    }
+
+    /**
+     * Awaits MediaRecorder stop event and constructs the recorded audio Blob.
+     * @param {MediaRecorder} mediaRecorder - Active recorder instance.
+     * @param {number} index - Paragraph index.
+     * @returns {Promise<Blob>} Recorded audio blob.
+     * @example const blob = await workspace.finalizeRecordingBlob(recorder, 0);
+     */
+    finalizeRecordingBlob(mediaRecorder, index) {
+        const chunks = this.chunksByIndex.get(index) || [];
+        return new Promise((resolve) => {
+            mediaRecorder.onstop = () => resolve(new Blob(chunks, { type: AUDIO_RECORDING_MIME }));
+            mediaRecorder.stop();
+        });
+    }
+
+    /**
+     * Toggles visual completion state on a paragraph card.
+     * @param {number} index - Card index.
+     * @example workspace.toggleCardSelection(0);
+     */
+    toggleCardSelection(index) {
+        const card = document.getElementById(`card-${index}`);
+        const checkbox = document.getElementById(`checkbox-${index}`);
+        const label = document.getElementById(`label-${index}`);
+        if (!checkbox || !card || !label) return;
+
+        const isChecked = checkbox.checked;
+        card.classList.toggle("bg-success-subtle", isChecked);
+        label.classList.toggle("btn-success", isChecked);
+        label.classList.toggle("btn-danger", !isChecked);
+        label.textContent = isChecked ? STATUS_LABEL_OK : STATUS_LABEL_NO;
+    }
+
+    /**
+     * Toggles record vs stop button visibility for a card.
+     * @param {number} index - Card index.
+     * @param {boolean} isRecording - Active recording state.
+     * @example workspace.toggleButtons(0, true);
+     */
+    toggleButtons(index, isRecording) {
+        const card = document.getElementById(`card-${index}`);
+        if (!card) return;
+        const recordButton = card.querySelector(".record-button");
+        const stopButton = card.querySelector(".recording");
+        if (recordButton) recordButton.classList.toggle("d-none", isRecording);
+        if (stopButton) stopButton.classList.toggle("d-none", !isRecording);
     }
 }
 
-// Adicione esta nova função para lidar com a seleção da checkbox
-function toggleCardSelection(index) {
-    const card = document.getElementById(`card-${index}`);
-    const checkbox = document.getElementById(`checkbox-${index}`);
-    const label = document.getElementById(`label-${index}`);
-    
-    if (checkbox.checked) {
-        card.classList.add('bg-success-subtle');
-        label.classList.remove('btn-danger');
-        label.innerText = "OK"
-        label.classList.add('btn-success');
-    } else {
-        label.classList.add('btn-danger');
-        label.innerText = "NO"
-        card.classList.remove('btn-success');
-        card.classList.remove('bg-success-subtle');
-    }
+/**
+ * Binds DOM event listeners to initialize the recorder workspace.
+ * @example initializeWorkspace();
+ */
+function initializeWorkspace() {
+    const contentContainer = document.getElementById("content");
+    const mergeButton = document.getElementById("mergeButton");
+    const fileInput = document.getElementById("fileInput");
+    const workspace = new AudioRecorderWorkspace(
+        { sendAudioToServer, checkAudioExists, mergeAudios },
+        contentContainer
+    );
+    mergeButton.addEventListener("click", () => workspace.apiClient.mergeAudios());
+    fileInput.addEventListener("change", (changeEvent) => handleTextFileSelection(changeEvent, workspace));
 }
 
-
-function toggleButtons(index, recording) {
-    const card = document.getElementById(`card-${index}`);
-    const recordButton = card.querySelector('.record-button');
-    const stopButton = card.querySelector('.recording');
-
-    recordButton.classList.toggle('d-none', recording);
-    stopButton.classList.toggle('d-none', !recording);
-}
-
-document.getElementById('mergeButton').addEventListener('click', mergeAudios);
-
-
-document.getElementById('fileInput').addEventListener('change', function(event) {
-    const file = event.target.files[0];
+/**
+ * Reads selected text file and triggers paragraph rendering.
+ * @param {Event} changeEvent - File input change event.
+ * @param {AudioRecorderWorkspace} workspace - Active workspace instance.
+ * @example fileInput.addEventListener("change", (ev) => handleTextFileSelection(ev, workspace));
+ */
+function handleTextFileSelection(changeEvent, workspace) {
+    const selectedFile = changeEvent.target.files[0];
+    if (!selectedFile) return;
     const reader = new FileReader();
-    reader.onload = function(e) {
-        const content = e.target.result;
-        paragraphs = content.split("\n").filter(p => p.trim() !== "");
-        renderParagraphs();
+    reader.onload = (loadEvent) => {
+        const lines = String(loadEvent.target.result)
+            .split("\n")
+            .filter((line) => line.trim() !== "");
+        workspace.renderParagraphs(lines);
     };
-    reader.readAsText(file)
-});
+    reader.readAsText(selectedFile);
+}
 
-
+initializeWorkspace();

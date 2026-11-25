@@ -1,72 +1,93 @@
-// Modifique a função sendAudioToServer para retornar o status
-async function sendAudioToServer(audioBlob, index) {
+/**
+ * Builds a FormData payload for uploading a recorded audio segment.
+ * @param {Blob} audioBlob - Audio recording blob.
+ * @param {number} index - Paragraph index.
+ * @returns {FormData} Multipart form payload.
+ * @example const payload = buildAudioFormData(blob, 0);
+ */
+function buildAudioFormData(audioBlob, index) {
     const formData = new FormData();
     formData.append("audio", audioBlob, `audio-${index}.webm`);
-    formData.append("index", index);
+    formData.append("index", String(index));
+    return formData;
+}
 
+/**
+ * Sends a recorded audio blob to the backend server.
+ * @param {Blob} audioBlob - Audio recording blob.
+ * @param {number} index - Paragraph index.
+ * @returns {Promise<boolean>} True if upload succeeded.
+ * @example await sendAudioToServer(blob, 0);
+ */
+async function sendAudioToServer(audioBlob, index) {
     try {
         const response = await fetch(`${BACK_URL}/upload`, {
             method: "POST",
-            body: formData,
+            body: buildAudioFormData(audioBlob, index)
         });
-
-        if(response.status == 200) {
-            console.log("Salvo com sucesso");
+        if (response.status === HTTP_STATUS_OK) {
             return true;
-        } else {
-            alert("Houve algum erro");
-            return false;
         }
+        alert(`Failed to save audio for index=${index}; status=${response.status}, expected=${HTTP_STATUS_OK}`);
+        return false;
     } catch (error) {
-        console.error("Erro ao enviar áudio:", error);
-        alert("Erro ao enviar áudio");
+        console.error(`Error uploading audio for index=${index}:`, error);
+        alert(`Error uploading audio for index=${index}: ${error.message}`);
         return false;
     }
 }
 
-// Função para verificar se um áudio existe no servidor
+/**
+ * Checks if an audio file exists on the server for a given paragraph index.
+ * @param {number} index - Paragraph index.
+ * @returns {Promise<boolean>} True if audio exists on server.
+ * @example const exists = await checkAudioExists(0);
+ */
 async function checkAudioExists(index) {
     try {
-        const response = await fetch(`${BACK_URL}/audio/${index}`, {
-            method: 'HEAD' // Usamos HEAD para verificar sem baixar o arquivo
-        });
+        const response = await fetch(`${BACK_URL}/audio/${index}`, { method: "HEAD" });
         return response.ok;
     } catch (error) {
+        console.error(`Error checking audio existence for index=${index}:`, error);
         return false;
     }
 }
 
-
+/**
+ * Requests the server to merge all recorded audio segments and downloads the result.
+ * @returns {Promise<void>}
+ * @example await mergeAudios();
+ */
 async function mergeAudios() {
     try {
         const response = await fetch(`${BACK_URL}/merge`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            }
+            method: "POST",
+            headers: { "Content-Type": "application/json" }
         });
-
         if (!response.ok) {
-            throw new Error(`Erro: ${response.status}`);
+            throw new Error(`Merge failed with status=${response.status}; expected HTTP ${HTTP_STATUS_OK}`);
         }
-
-        // Criar um blob a partir da resposta
         const blob = await response.blob();
-        
-        // Criar um link para download
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'final_audio.mp3';
-        document.body.appendChild(a);
-        a.click();
-        
-        // Limpar
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-        
+        triggerFileDownload(blob, DOWNLOAD_FILENAME);
     } catch (error) {
-        console.error('Erro ao mesclar áudios:', error);
-        alert('Erro ao mesclar áudios. Verifique o console para mais detalhes.');
+        console.error("Error merging audio segments:", error);
+        alert(`Failed to merge audios: ${error.message}`);
     }
+}
+
+/**
+ * Triggers a browser download for a binary Blob.
+ * @param {Blob} blob - Binary file data.
+ * @param {string} filename - Target file name for download.
+ * @example triggerFileDownload(blob, "final_audio.mp3");
+ */
+function triggerFileDownload(blob, filename) {
+    const objectUrl = window.URL.createObjectURL(blob);
+    const downloadAnchor = document.createElement("a");
+    downloadAnchor.href = objectUrl;
+    downloadAnchor.download = filename;
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    window.URL.revokeObjectURL(objectUrl);
+    document.body.removeChild(downloadAnchor);
 }
