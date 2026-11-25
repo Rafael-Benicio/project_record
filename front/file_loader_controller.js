@@ -1,8 +1,10 @@
 /**
  * @typedef {object} FileLoaderElements
+ * @property {HTMLElement} loaderToolbar - Top toolbar containing upload controls and recent list.
  * @property {HTMLElement} dropZone - Drop target container around the load button.
  * @property {HTMLInputElement} fileInput - Hidden file input element.
  * @property {HTMLUListElement} recentFilesList - List element displaying recent files.
+ * @property {HTMLButtonElement} clearRecentsButton - Button to clear recent files history.
  */
 
 /**
@@ -17,15 +19,16 @@ class FileLoaderController {
      * @example const loader = new FileLoaderController(storage, elements, onLoaded);
      */
     constructor(recentStorage, elements, onTextLoaded) {
-        if (!recentStorage || !elements || typeof onTextLoaded !== "function") {
+        if (!recentStorage || !elements?.loaderToolbar || !elements?.clearRecentsButton || typeof onTextLoaded !== "function") {
             throw new Error(
-                "Missing FileLoaderController dependencies; expected recentStorage, elements, and onTextLoaded"
+                "Missing FileLoaderController dependencies; expected recentStorage, toolbar elements, and onTextLoaded"
             );
         }
         this.recentStorage = recentStorage;
         this.elements = elements;
         this.onTextLoaded = onTextLoaded;
         this.dragDepth = INITIAL_DRAG_DEPTH;
+        this.isTextLoaded = false;
     }
 
     /**
@@ -34,6 +37,7 @@ class FileLoaderController {
      */
     initialize() {
         this.elements.fileInput.addEventListener("change", (ev) => this.handleFileInputChange(ev));
+        this.elements.clearRecentsButton.addEventListener("click", () => this.clearRecentFiles());
         this.bindDragAndDropEvents();
         this.renderRecentFiles();
     }
@@ -56,6 +60,7 @@ class FileLoaderController {
      */
     handleDragEnter(dragEvent) {
         dragEvent.preventDefault();
+        if (this.isTextLoaded) return;
         this.dragDepth += DRAG_DEPTH_STEP;
         this.elements.dropZone.classList.add(DROP_ZONE_ACTIVE_CLASS);
     }
@@ -67,9 +72,8 @@ class FileLoaderController {
      */
     handleDragOver(dragEvent) {
         dragEvent.preventDefault();
-        if (dragEvent.dataTransfer) {
-            dragEvent.dataTransfer.dropEffect = "copy";
-        }
+        if (this.isTextLoaded || !dragEvent.dataTransfer) return;
+        dragEvent.dataTransfer.dropEffect = "copy";
     }
 
     /**
@@ -79,6 +83,7 @@ class FileLoaderController {
      */
     handleDragLeave(dragEvent) {
         dragEvent.preventDefault();
+        if (this.isTextLoaded) return;
         this.dragDepth = Math.max(INITIAL_DRAG_DEPTH, this.dragDepth - DRAG_DEPTH_STEP);
         if (this.dragDepth === INITIAL_DRAG_DEPTH) {
             this.elements.dropZone.classList.remove(DROP_ZONE_ACTIVE_CLASS);
@@ -92,6 +97,7 @@ class FileLoaderController {
      */
     handleDrop(dropEvent) {
         dropEvent.preventDefault();
+        if (this.isTextLoaded) return;
         this.dragDepth = INITIAL_DRAG_DEPTH;
         this.elements.dropZone.classList.remove(DROP_ZONE_ACTIVE_CLASS);
         const droppedFile = dropEvent.dataTransfer?.files?.[FIRST_FILE_INDEX];
@@ -152,6 +158,18 @@ class FileLoaderController {
         this.renderRecentFiles();
         const lines = rawContent.split(/\r?\n/).filter((line) => line.trim() !== "");
         await this.onTextLoaded(lines, fileName);
+        this.hideLoaderToolbar();
+    }
+
+    /**
+     * Hides the loader toolbar (upload button and recent suggestions) after text loads.
+     * @example loader.hideLoaderToolbar();
+     */
+    hideLoaderToolbar() {
+        this.isTextLoaded = true;
+        this.dragDepth = INITIAL_DRAG_DEPTH;
+        this.elements.dropZone.classList.remove(DROP_ZONE_ACTIVE_CLASS);
+        this.elements.loaderToolbar.classList.add(HIDDEN_CLASS);
     }
 
     /**
@@ -170,6 +188,15 @@ class FileLoaderController {
     }
 
     /**
+     * Clears all persisted recent files and updates the recent list UI.
+     * @example loader.clearRecentFiles();
+     */
+    clearRecentFiles() {
+        this.recentStorage.clearRecentFiles();
+        this.renderRecentFiles();
+    }
+
+    /**
      * Renders clickable buttons for all persisted recent files.
      * @example loader.renderRecentFiles();
      */
@@ -177,7 +204,9 @@ class FileLoaderController {
         const listElement = this.elements.recentFilesList;
         listElement.innerHTML = "";
         const entries = this.recentStorage.loadRecentFiles();
-        if (entries.length === INITIAL_DRAG_DEPTH) {
+        const isEmpty = entries.length === INITIAL_DRAG_DEPTH;
+        this.elements.clearRecentsButton.classList.toggle(HIDDEN_CLASS, isEmpty);
+        if (isEmpty) {
             listElement.appendChild(this.createEmptyRecentItem());
             return;
         }

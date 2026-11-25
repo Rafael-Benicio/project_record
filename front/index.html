@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
 </head>
 <body>
-    <div class="loader-toolbar mb-3">
+    <div id="loaderToolbar" class="loader-toolbar mb-3">
         <div id="dropZone" class="drop-zone">
             <input type="file" accept=".txt,.md" id="fileInput" class="hidden">
             <label for="fileInput" class="button btn btn-success mb-0">Carregar Texto</label>
@@ -17,6 +17,7 @@
         <section id="recentFilesSection" class="recent-files" aria-label="Arquivos recentes">
             <span class="recent-files__title">Recentes:</span>
             <ul id="recentFilesList" class="recent-files__list"></ul>
+            <button type="button" id="clearRecentsButton" class="btn btn-outline-danger btn-sm hidden">Limpar</button>
         </section>
     </div>
     <div id="content"></div>

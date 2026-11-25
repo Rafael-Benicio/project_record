@@ -108,6 +108,16 @@ class RecentFilesStorage {
     }
 
     /**
+     * Clears all stored recent file entries.
+     * @returns {RecentFileEntry[]} Empty array after clearing.
+     * @example recentStorage.clearRecentFiles();
+     */
+    clearRecentFiles() {
+        this.persistEntries([]);
+        return [];
+    }
+
+    /**
      * Serializes and writes recent file entries to the storage adapter.
      * @param {RecentFileEntry[]} entries - Entries to persist.
      * @example recentStorage.persistEntries([]);

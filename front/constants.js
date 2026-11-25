@@ -125,6 +125,12 @@ const FIRST_FILE_INDEX = 0;
 const INITIAL_DRAG_DEPTH = 0;
 
 /**
+ * CSS class applied to hide elements from layout.
+ * @type {string}
+ */
+const HIDDEN_CLASS = "hidden";
+
+/**
  * Step size for incrementing or decrementing drag depth counter.
  * @type {number}
  */

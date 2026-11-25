@@ -62,4 +62,14 @@ describe("RecentFilesStorage", () => {
             /Invalid file entry.*expected name and string content/
         );
     });
+
+    it("clears all stored recent files", () => {
+        const storage = new RecentFilesStorage(createMemoryStorage(), "recent_key", MAX_TEST_RECENTS);
+        storage.saveOpenedFile("notes.txt", "hello");
+
+        const cleared = storage.clearRecentFiles();
+
+        assert.deepEqual(cleared, []);
+        assert.deepEqual(storage.loadRecentFiles(), []);
+    });
 });

@@ -304,9 +304,11 @@ function createFileLoader(workspace) {
         MAX_RECENT_FILES
     );
     const loaderElements = {
+        loaderToolbar: document.getElementById("loaderToolbar"),
         dropZone: document.getElementById("dropZone"),
         fileInput: document.getElementById("fileInput"),
-        recentFilesList: document.getElementById("recentFilesList")
+        recentFilesList: document.getElementById("recentFilesList"),
+        clearRecentsButton: document.getElementById("clearRecentsButton")
     };
     return new FileLoaderController(
         recentStorage,
