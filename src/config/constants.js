@@ -1,13 +1,18 @@
 const path = require("path");
 
+const PROJECT_ROOT_DIR = path.join(__dirname, "..", "..");
 const DEFAULT_PORT = 3000;
+const DEFAULT_HOST = "0.0.0.0";
+const API_PREFIX = "/api";
+const PUBLIC_DIR = path.join(PROJECT_ROOT_DIR, "public");
 const KILOBYTE_BYTES = 1024;
 const MEGABYTE_BYTES = KILOBYTE_BYTES * KILOBYTE_BYTES;
 const MAX_UPLOAD_MEGABYTES = 25;
 const MAX_UPLOAD_FIELD_SIZE_BYTES = MAX_UPLOAD_MEGABYTES * MEGABYTE_BYTES;
 const MIME_TYPE_WEBM = "audio/webm";
-const UPLOADS_DIR = path.join(__dirname, "uploads");
-const FRONTEND_DIR = path.join(__dirname, "../front");
+const UPLOADS_DIR = process.env.UPLOADS_DIR
+    ? path.resolve(PROJECT_ROOT_DIR, process.env.UPLOADS_DIR)
+    : path.join(PROJECT_ROOT_DIR, "uploads");
 const FINAL_OUTPUT_FILENAME = "final_output.mp3";
 const FINAL_DOWNLOAD_FILENAME = "final_audio.mp3";
 const FILE_LIST_FILENAME = "file-list.txt";
@@ -31,11 +36,14 @@ const HTTP_STATUS = Object.freeze({
 });
 
 module.exports = {
+    PROJECT_ROOT_DIR,
     DEFAULT_PORT,
+    DEFAULT_HOST,
+    API_PREFIX,
+    PUBLIC_DIR,
     MAX_UPLOAD_FIELD_SIZE_BYTES,
     MIME_TYPE_WEBM,
     UPLOADS_DIR,
-    FRONTEND_DIR,
     FINAL_OUTPUT_FILENAME,
     FINAL_DOWNLOAD_FILENAME,
     FILE_LIST_FILENAME,

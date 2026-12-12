@@ -1,0 +1,25 @@
+{
+  "name": "project-record",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Audio recorder and merger monolith: static frontend and HTTP API served by one Express process.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "fluent-ffmpeg": "^2.1.3",
+    "multer": "^1.4.5-lts.2"
+  },
+  "devDependencies": {
+    "bootstrap": "^5.3.3",
+    "nodemon": "^3.1.9"
+  }
+}

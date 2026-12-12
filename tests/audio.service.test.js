@@ -1,7 +1,7 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const { Readable } = require("stream");
-const AudioService = require("../services/audio.service");
+const AudioService = require("../src/audio/audio.service");
 
 const TEST_SERVICE_CONFIG = {
     uploadsDir: "/tmp/test-uploads",

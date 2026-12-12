@@ -1,8 +1,8 @@
 /**
- * Backend API configuration base URL.
+ * Same-origin API base path served by the monolith Express process.
  * @type {string}
  */
-const BACK_URL = "http://localhost:3000";
+const API_BASE_PATH = "/api";
 
 /**
  * Output filename for merged audio download.

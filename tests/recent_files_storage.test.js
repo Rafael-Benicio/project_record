@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { RecentFilesStorage } = require("../../front/recent_files_storage");
+const { RecentFilesStorage } = require("../public/js/recent_files_storage");
 
 const MAX_TEST_RECENTS = 2;
 

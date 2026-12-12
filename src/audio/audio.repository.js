@@ -5,7 +5,7 @@ const {
     FILE_LIST_FILENAME,
     WEBM_EXTENSION,
     DECIMAL_RADIX
-} = require("../constants");
+} = require("../config/constants");
 
 /**
  * @typedef {object} IndexedAudioFile

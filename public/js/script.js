@@ -55,7 +55,7 @@ class AudioRecorderWorkspace {
 
         const audioExists = await this.apiClient.checkAudioExists(index);
         if (audioExists) {
-            audioElement.src = `${BACK_URL}/audio/${index}?t=${Date.now()}`;
+            audioElement.src = `${API_BASE_PATH}/audio/${index}?t=${Date.now()}`;
             audioElement.classList.remove("hidden");
             return;
         }

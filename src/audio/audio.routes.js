@@ -4,12 +4,12 @@ const {
     FINAL_OUTPUT_FILENAME,
     MAX_UPLOAD_FIELD_SIZE_BYTES,
     AUDIO_UPLOAD_FIELD
-} = require("../constants");
-const { createAudioUploadMiddleware } = require("../adapters/upload.adapter");
-const FfmpegAdapter = require("../adapters/ffmpeg.adapter");
-const AudioRepository = require("../repositories/audio.repository");
-const AudioService = require("../services/audio.service");
-const AudioController = require("../controllers/audio.controller");
+} = require("../config/constants");
+const { createAudioUploadMiddleware } = require("../upload/upload.adapter");
+const FfmpegAdapter = require("./ffmpeg.adapter");
+const AudioRepository = require("./audio.repository");
+const AudioService = require("./audio.service");
+const AudioController = require("./audio.controller");
 
 /**
  * Composes audio dependencies and returns a configured Express router.

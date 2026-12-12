@@ -1,8 +1,8 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const { Readable } = require("stream");
-const AudioController = require("../controllers/audio.controller");
-const { HTTP_STATUS } = require("../constants");
+const AudioController = require("../src/audio/audio.controller");
+const { HTTP_STATUS } = require("../src/config/constants");
 
 /**
  * Creates a lightweight Express response mock for controller assertions.

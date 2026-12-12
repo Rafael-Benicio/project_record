@@ -1,4 +1,4 @@
-const { FINAL_DOWNLOAD_FILENAME, MIME_TYPE_WEBM, HTTP_STATUS } = require("../constants");
+const { FINAL_DOWNLOAD_FILENAME, MIME_TYPE_WEBM, HTTP_STATUS } = require("../config/constants");
 
 /**
  * Express Controller handling audio HTTP endpoints.

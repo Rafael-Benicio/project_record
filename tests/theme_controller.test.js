@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { ThemeController } = require("../../front/theme_controller");
+const { ThemeController } = require("../public/js/theme_controller");
 
 const TEST_THEME_CONFIG = {
     storageKey: "test_theme_key",

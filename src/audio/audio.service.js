@@ -9,7 +9,7 @@ const {
     RANGE_HEADER_PREFIX,
     RANGE_SEPARATOR,
     NUMERIC_INDEX_PATTERN
-} = require("../constants");
+} = require("../config/constants");
 
 /**
  * @typedef {object} UploadedAudioFile

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const AudioRepository = require("../repositories/audio.repository");
+const AudioRepository = require("../src/audio/audio.repository");
 
 describe("AudioRepository", () => {
     let tempDir;

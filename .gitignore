@@ -1,2 +1,4 @@
-*.webm
 node_modules
+uploads
+*.webm
+.DS_Store

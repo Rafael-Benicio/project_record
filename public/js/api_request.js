@@ -21,7 +21,7 @@ function buildAudioFormData(audioBlob, index) {
  */
 async function sendAudioToServer(audioBlob, index) {
     try {
-        const response = await fetch(`${BACK_URL}/upload`, {
+        const response = await fetch(`${API_BASE_PATH}/upload`, {
             method: "POST",
             body: buildAudioFormData(audioBlob, index)
         });
@@ -45,7 +45,7 @@ async function sendAudioToServer(audioBlob, index) {
  */
 async function checkAudioExists(index) {
     try {
-        const response = await fetch(`${BACK_URL}/audio/${index}`, { method: "HEAD" });
+        const response = await fetch(`${API_BASE_PATH}/audio/${index}`, { method: "HEAD" });
         return response.ok;
     } catch (error) {
         console.error(`Error checking audio existence for index=${index}:`, error);
@@ -60,7 +60,7 @@ async function checkAudioExists(index) {
  */
 async function mergeAudios() {
     try {
-        const response = await fetch(`${BACK_URL}/merge`, {
+        const response = await fetch(`${API_BASE_PATH}/merge`, {
             method: "POST",
             headers: { "Content-Type": "application/json" }
         });
