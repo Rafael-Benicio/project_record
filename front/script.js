@@ -159,7 +159,7 @@ class AudioRecorderWorkspace {
      */
     createCardHeader(index, text) {
         const header = document.createElement("div");
-        header.className = "bg-white mb-3 card-header";
+        header.className = "bg-transparent mb-3 card-header";
         header.append(this.createStatusControls(index), this.createParagraphBody(index, text));
         return header;
     }
@@ -437,7 +437,28 @@ function createFileLoader(workspace, recentStorage) {
 }
 
 /**
- * Binds DOM components to initialize the recorder workspace and file loader.
+ * Creates the ThemeController wired to localStorage and the floating toggle button.
+ * @returns {ThemeController} Configured theme controller instance.
+ * @example const themeController = createThemeController();
+ */
+function createThemeController() {
+    return new ThemeController(
+        window.localStorage,
+        document.documentElement,
+        document.getElementById("themeToggleButton"),
+        {
+            storageKey: THEME_STORAGE_KEY,
+            attributeName: BOOTSTRAP_THEME_ATTRIBUTE,
+            lightValue: THEME_LIGHT,
+            darkValue: THEME_DARK,
+            lightButtonLabel: BUTTON_TEXT_LIGHT_THEME,
+            darkButtonLabel: BUTTON_TEXT_DARK_THEME
+        }
+    );
+}
+
+/**
+ * Binds DOM components to initialize the recorder workspace, theme, and file loader.
  * @example initializeWorkspace();
  */
 function initializeWorkspace() {
@@ -453,6 +474,7 @@ function initializeWorkspace() {
         contentContainer,
         (fileName, updatedContent) => recentStorage.saveOpenedFile(fileName, updatedContent)
     );
+    createThemeController().initialize();
     createFileLoader(workspace, recentStorage).initialize();
     mergeButton.addEventListener("click", () => workspace.apiClient.mergeAudios());
 }

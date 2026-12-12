@@ -1,5 +1,30 @@
 :root {
     --bs-body-font-family: "Bookerly", Georgia, serif;
+    --app-bg: #ffffff;
+    --app-surface: #f8f9fa;
+    --app-surface-elevated: #ffffff;
+    --app-border: #dee2e6;
+    --app-text: #212529;
+    --app-muted: #6c757d;
+    --app-drop-active-bg: #d1e7dd;
+    --app-drop-active-border: #198754;
+    --app-editor-focus-border: #86b7fe;
+    --app-editor-focus-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+    --app-audio-bg: #f5f5f5;
+}
+
+[data-bs-theme="dark"] {
+    --app-bg: #121417;
+    --app-surface: #1b1f24;
+    --app-surface-elevated: #22272e;
+    --app-border: #373e47;
+    --app-text: #e6edf3;
+    --app-muted: #9aa4b2;
+    --app-drop-active-bg: #163326;
+    --app-drop-active-border: #2ea043;
+    --app-editor-focus-border: #58a6ff;
+    --app-editor-focus-shadow: 0 0 0 0.2rem rgba(88, 166, 255, 0.25);
+    --app-audio-bg: #22272e;
 }
 
 * {
@@ -9,7 +34,21 @@
 
 body {
     font-family: "Bookerly", Georgia, serif;
-    padding: 20px;
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    padding: 64px 20px 20px;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 1050;
+    background-color: var(--app-surface-elevated);
+    color: var(--app-text);
+    border-color: var(--app-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .button {
@@ -36,19 +75,19 @@ body {
     align-items: center;
     gap: 10px;
     padding: 10px 14px;
-    border: 2px dashed #ced4da;
+    border: 2px dashed var(--app-border);
     border-radius: 6px;
-    background-color: #f8f9fa;
+    background-color: var(--app-surface);
     transition: border-color 0.2s, background-color 0.2s;
 }
 
 .drop-zone--active {
-    border-color: #198754;
-    background-color: #d1e7dd;
+    border-color: var(--app-drop-active-border);
+    background-color: var(--app-drop-active-bg);
 }
 
 .drop-zone__hint {
-    color: #6c757d;
+    color: var(--app-muted);
     font-size: 0.9rem;
 }
 
@@ -61,7 +100,7 @@ body {
 
 .recent-files__title {
     font-weight: 600;
-    color: #495057;
+    color: var(--app-text);
 }
 
 .recent-files__list {
@@ -75,23 +114,25 @@ body {
 }
 
 .recent-files__empty {
-    color: #6c757d;
+    color: var(--app-muted);
     font-size: 0.9rem;
 }
 
 audio {
     width: 100%;
     margin-top: 10px;
-    background-color: #f5f5f5;
+    background-color: var(--app-audio-bg);
     border-radius: 5px;
 }
 
 .card {
-    border: 1px solid #ddd;
+    background-color: var(--app-surface-elevated);
+    color: var(--app-text);
+    border: 1px solid var(--app-border);
     padding: 15px;
     margin: 10px 0;
     border-radius: 5px;
-    transition: background-color 0.3s;
+    transition: background-color 0.3s, border-color 0.3s;
 }
 
 .card.selected {
@@ -103,6 +144,7 @@ audio {
     display: flex;
     align-items: start;
     gap: 10px;
+    border-bottom-color: var(--app-border);
 }
 
 .card-header__controls {
@@ -118,14 +160,16 @@ audio {
 .card-text-editor {
     width: 100%;
     resize: vertical;
-    background-color: #ffffff;
-    border-color: #86b7fe;
-    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+    background-color: var(--app-surface-elevated);
+    color: var(--app-text);
+    border-color: var(--app-editor-focus-border);
+    box-shadow: var(--app-editor-focus-shadow);
 }
 
 .card-text-editor[readonly] {
-    background-color: #f8f9fa;
-    border-color: #dee2e6;
+    background-color: var(--app-surface);
+    color: var(--app-text);
+    border-color: var(--app-border);
     box-shadow: none;
     cursor: default;
 }

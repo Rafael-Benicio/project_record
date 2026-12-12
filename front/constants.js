@@ -147,3 +147,39 @@ const BUTTON_TEXT_EDIT = "Editar";
  * @type {number}
  */
 const MIN_EDITOR_ROWS = 3;
+
+/**
+ * LocalStorage key for persisting selected UI theme.
+ * @type {string}
+ */
+const THEME_STORAGE_KEY = "project_record_theme";
+
+/**
+ * HTML root attribute name used by Bootstrap 5.3 color modes.
+ * @type {string}
+ */
+const BOOTSTRAP_THEME_ATTRIBUTE = "data-bs-theme";
+
+/**
+ * Light theme identifier.
+ * @type {string}
+ */
+const THEME_LIGHT = "light";
+
+/**
+ * Dark theme identifier.
+ * @type {string}
+ */
+const THEME_DARK = "dark";
+
+/**
+ * Floating toggle button label when dark theme is currently active.
+ * @type {string}
+ */
+const BUTTON_TEXT_LIGHT_THEME = "☀️ Tema Claro";
+
+/**
+ * Floating toggle button label when light theme is currently active.
+ * @type {string}
+ */
+const BUTTON_TEXT_DARK_THEME = "🌙 Tema Escuro";
