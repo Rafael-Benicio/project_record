@@ -9,11 +9,12 @@
 - **Auto-Hide Loader Toolbar**: Automatically hide `#loaderToolbar` (upload button, drop zone, and recent files list) once a text file is loaded.
 - **Recent Files History**: Persist up to 5 recently opened `.txt`/`.md` files in `localStorage` (`RecentFilesStorage`) for one-click reopening after page reloads, with a **Limpar** button (`clearRecentsButton`) to clear the list.
 - **Paragraph & Heading Rendering**: Split loaded content into non-empty lines, rendering `#`-prefixed headings (`h1`–`h6`) safely via `textContent` and creating interactive paragraph cards with `OK`/`NO` completion checkboxes (`AudioRecorderWorkspace`).
-- **Per-Paragraph Audio Recording & Streaming**: Capture microphone audio per card using `MediaRecorder` (preventing concurrent recordings), upload segments via `POST /upload`, and stream stored `.webm` files with HTTP Range support via `GET /audio/:index`.
-- **Audio Conversion & Merging**: Convert indexed `.webm` recordings to `.mp3` and concatenate them in numeric order via `FfmpegAdapter` (`POST /merge`), returning `final_audio.mp3` and cleaning up temporary files.
-- **Static Hosting & Auto-Open Browser**: Serve `/front` statically from Express and automatically open `http://localhost:3000` in the system's default browser on startup (`openBrowser`).
+- **Per-Paragraph Audio Recording & Streaming**: Capture microphone audio per card using `MediaRecorder` (preventing concurrent recordings), upload segments via `POST /api/upload`, and stream stored `.webm` files with HTTP Range support via `GET /api/audio/:index`.
+- **Audio Conversion & Merging**: Convert indexed `.webm` recordings to `.mp3` and concatenate them in numeric order via `FfmpegAdapter` (`POST /api/merge`), returning `final_audio.mp3` and cleaning up temporary files.
+- **Static Hosting & Auto-Open Browser**: Serve `/public` statically from the monolith Express process and automatically open `http://localhost:3000` in the system's default browser on startup (`openBrowser`, disabled in production unless `OPEN_BROWSER=true`).
 
 # Architecture
+- Monolith layout: `src/` holds the Express server and API modules, `public/` holds the static frontend. One `package.json` and one process serve both, with the API mounted under `/api`.
 - Layers: Controller -> Service -> Repository.
 - Do not inject Repositories directly into Controllers.
 
