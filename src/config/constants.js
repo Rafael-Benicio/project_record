@@ -13,6 +13,12 @@ const MIME_TYPE_WEBM = "audio/webm";
 const UPLOADS_DIR = process.env.UPLOADS_DIR
     ? path.resolve(PROJECT_ROOT_DIR, process.env.UPLOADS_DIR)
     : path.join(PROJECT_ROOT_DIR, "uploads");
+const TLS_KEY_PATH = process.env.TLS_KEY_PATH
+    ? path.resolve(PROJECT_ROOT_DIR, process.env.TLS_KEY_PATH)
+    : "";
+const TLS_CERT_PATH = process.env.TLS_CERT_PATH
+    ? path.resolve(PROJECT_ROOT_DIR, process.env.TLS_CERT_PATH)
+    : "";
 const FINAL_OUTPUT_FILENAME = "final_output.mp3";
 const FINAL_DOWNLOAD_FILENAME = "final_audio.mp3";
 const FILE_LIST_FILENAME = "file-list.txt";
@@ -44,6 +50,8 @@ module.exports = {
     MAX_UPLOAD_FIELD_SIZE_BYTES,
     MIME_TYPE_WEBM,
     UPLOADS_DIR,
+    TLS_KEY_PATH,
+    TLS_CERT_PATH,
     FINAL_OUTPUT_FILENAME,
     FINAL_DOWNLOAD_FILENAME,
     FILE_LIST_FILENAME,

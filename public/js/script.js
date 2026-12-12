@@ -39,7 +39,7 @@ class AudioRecorderWorkspace {
         if (this.audioStream) {
             return this.audioStream;
         }
-        this.audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        this.audioStream = await requestMicrophoneStream(navigator, window.location.origin);
         return this.audioStream;
     }
 
@@ -338,6 +338,20 @@ class AudioRecorderWorkspace {
             alert(`Recording active on card=${this.activeRecorderIndex}; expected stop before starting another`);
             return;
         }
+        try {
+            await this.startMediaRecorder(index);
+        } catch (error) {
+            alert(`Failed to start recording for index=${index}: ${error.message}`);
+        }
+    }
+
+    /**
+     * Opens the microphone stream and starts a MediaRecorder for a card.
+     * @param {number} index - Target paragraph index.
+     * @returns {Promise<void>}
+     * @example await workspace.startMediaRecorder(0);
+     */
+    async startMediaRecorder(index) {
         const stream = await this.getAudioStream();
         const mediaRecorder = new MediaRecorder(stream);
         this.chunksByIndex.set(index, []);
